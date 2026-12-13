@@ -12,7 +12,7 @@ The current client application performs wallet-related writes from the browser. 
 
 This is unsafe for financial state. A user controls their browser and can modify requests made by the application. Hiding buttons, checking balances in React, or requiring a user to be signed in does not make a balance update trustworthy.
 
-The Cloud Functions entry point currently contains only the generated starter template. It does not yet provide trusted transaction-processing endpoints.
+The Cloud Functions entry point currently contains only the generated starter template. It does not yet provide trusted transaction-processing endpoints. The admin configuration also previously included a fallback secret in frontend code. That fallback has now been removed, and client-side admin secret validation deliberately rejects all codes. Admin withdrawals and transfers are therefore disabled until trusted server-side authorization and processing are implemented.
 
 There are also collection-name inconsistencies that must be resolved before tightening rules. The rules refer to collections such as `wallets`, `savings`, `adminWallet`, `revenueRecords`, and `platformStats`, while application helpers also use names such as `users`, `savingsAccounts`, `admin_wallet`, `revenue_records`, `revenue`, and `platform_stats`. These names must be mapped to the actual data model; rules for a different collection do not protect the collection the application really uses.
 
