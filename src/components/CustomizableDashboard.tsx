@@ -24,7 +24,6 @@ import {
   type DashboardInsight,
   type SpendingPattern
 } from '../utils/dashboardUtils';
-import { useAuth } from '../contexts/AuthContext';
 import { useWallet } from '../contexts/WalletContext';
 import RealTimeInsights from './RealTimeInsights';
 import toast from 'react-hot-toast';
@@ -35,29 +34,31 @@ interface CustomizableDashboardProps {
   userId: string;
 }
 
+interface DashboardTransaction {
+  direction: '+' | '-';
+  description: string;
+  date: string;
+  amount: number;
+}
+
+interface DashboardLayoutItem {
+  i: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 export const CustomizableDashboard: React.FC<CustomizableDashboardProps> = ({ userId }) => {
-  const { } = useAuth();
   const { user, loading } = useWallet();
   
   const [widgets, setWidgets] = useState<DashboardWidget[]>([]);
   const [quickActions, setQuickActions] = useState<QuickAction[]>([]);
   const [insights, setInsights] = useState<DashboardInsight[]>([]);
-  const [financialHealth, setFinancialHealth] = useState<unknown>(null);
+  const [financialHealth, setFinancialHealth] = useState<{ score: number; grade: string } | null>(null);
+  const [, setSpendingPatterns] = useState<SpendingPattern[]>([]);
   const [isEditing, setIsEditing] = useState(false);
   const [showAddWidget, setShowAddWidget] = useState(false);
-
-  // Show loading state while user data is being fetched
-  if (loading || !user) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Loading your dashboard...</p>
-          <p className="text-sm text-gray-500 mt-2">Setting up your wallet data</p>
-        </div>
-      </div>
-    );
-  }
 
   // Available widget types
   const availableWidgets: Omit<DashboardWidget, 'id' | 'data' | 'position' | 'lastUpdated'>[] = [
@@ -118,10 +119,13 @@ export const CustomizableDashboard: React.FC<CustomizableDashboardProps> = ({ us
   ];
 
   useEffect(() => {
-    loadDashboardData();
-  }, [userId]);
+    if (!loading && user) {
+      void loadDashboardData();
+    }
+  }, [userId, user, loading]);
 
   const loadDashboardData = async () => {
+    if (loading || !user) return;
     try {
       // Load dashboard layout
       const layout = await getDashboardLayout();
@@ -133,11 +137,11 @@ export const CustomizableDashboard: React.FC<CustomizableDashboardProps> = ({ us
 
       // Generate insights
       const userData = {
-        balance: user?.balance || 0,
-        savingsBalance: user?.savingsBalance || 0,
-        transactions: user?.transactions || [],
-        premiumStatus: user?.premiumStatus || false,
-        goals: user?.goals || []
+        balance: user.balance || 0,
+        savingsBalance: user.savingsBalance || 0,
+        transactions: user.transactions || [],
+        premiumStatus: user.premiumStatus || false,
+        goals: user.goals || []
       };
 
       const dashboardInsights = await generateDashboardInsights(userId, userData);
@@ -151,9 +155,9 @@ export const CustomizableDashboard: React.FC<CustomizableDashboardProps> = ({ us
       const health = calculateFinancialHealthScore({
         balance: userData.balance,
         savingsBalance: userData.savingsBalance,
-        monthlyIncome: user?.monthlyIncome || 0,
-        monthlyExpenses: user?.monthlyExpenses || 0,
-        debtAmount: user?.debtAmount || 0,
+        monthlyIncome: user.monthlyIncome || 0,
+        monthlyExpenses: user.monthlyExpenses || 0,
+        debtAmount: user.debtAmount || 0,
         goals: userData.goals
       });
       setFinancialHealth(health);
@@ -163,9 +167,22 @@ export const CustomizableDashboard: React.FC<CustomizableDashboardProps> = ({ us
     }
   };
 
-  const handleLayoutChange = async (layout: any) => {
+  // Hooks must run on every render; render the loading state only after data hooks.
+  if (loading || !user) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading your dashboard...</p>
+          <p className="text-sm text-gray-500 mt-2">Setting up your wallet data</p>
+        </div>
+      </div>
+    );
+  }
+
+  const handleLayoutChange = async (layout: DashboardLayoutItem[]) => {
     const updatedWidgets = widgets.map(widget => {
-      const layoutItem = layout.find((item: any) => item.i === widget.id);
+      const layoutItem = layout.find(item => item.i === widget.id);
       if (layoutItem) {
         return {
           ...widget,
@@ -295,7 +312,7 @@ export const CustomizableDashboard: React.FC<CustomizableDashboardProps> = ({ us
               )}
             </div>
             <div className="space-y-3">
-              {(user?.transactions || []).slice(0, 3).map((transaction: any, index: number) => (
+              {(user.transactions || []).slice(0, 3).map((transaction: DashboardTransaction, index: number) => (
                 <div key={index} className="flex items-center justify-between py-2 border-b border-gray-100 last:border-b-0">
                   <div className="flex items-center">
                     <div className={`w-8 h-8 rounded-full flex items-center justify-center ${
