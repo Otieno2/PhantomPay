@@ -65,7 +65,8 @@ const defaultAdminConfig: AdminConfig = {
   adminEmails: [
     'phantompaywallet@gmail.com'
   ],
-  secretCode: process.env.REACT_APP_ADMIN_SECRET_CODE || 'PHANTOM2024',
+  // Admin financial actions are disabled until server-side authorization exists.
+  secretCode: '',
   
   permissions: {
     view_revenue: true,
@@ -145,10 +146,9 @@ export const getAdminRole = (email: string): 'super_admin' | 'admin' => {
 };
 
 // Function to validate admin secret code
-export const validateAdminSecretCode = (code: string): boolean => {
-  const config = getAdminConfig();
-  return code === config.secretCode;
-};
+// A secret shipped to the browser is not a secret. Keep privileged financial
+// actions disabled until they are moved behind a trusted server endpoint.
+export const validateAdminSecretCode = (_code: string): boolean => false;
 
 // Function to get platform stats configuration
 export const getPlatformStatsConfig = () => {
