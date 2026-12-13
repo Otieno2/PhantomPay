@@ -79,6 +79,8 @@ Firebase Hosting is configured to serve the `dist` directory and rewrite applica
 
 ## Security and production-readiness notes
 
+See [docs/SECURITY_MODEL.md](docs/SECURITY_MODEL.md) for the current security findings, target trust boundaries, and phased backend implementation plan.
+
 This repository is not ready to handle real customer funds or sensitive financial information. Before any real-world deployment, the project would need, at minimum:
 
 - A security review of authentication, authorization and Firestore rules.
